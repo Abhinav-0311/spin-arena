@@ -1,0 +1,15 @@
+{
+  "name": "spin-arena-slop-studios",
+  "version": "1.0.0",
+  "description": "Spin Arena — Zero-install 3D browser top-battle arena (1v1 & 4P FFA, Solo vs AI & Online) by Slop Studios",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "server": "node server.js",
+    "test": "node --test tests/game.test.js tests/online.test.js",
+    "build": "node scripts/build-pages.mjs"
+  },
+  "devDependencies": {
+    "three": "^0.188.0"
+  }
+}

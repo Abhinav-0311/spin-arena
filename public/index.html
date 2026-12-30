@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#111215" />
+  <title>Spin Arena — Slop Studios</title>
+  <meta name="description" content="Clash custom metal spinning tops across four 3D arenas. Play solo vs AI or online in 1v1 and 4-player free-for-all from Slop Studios." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://spin-arena.pages.dev/" />
+  <meta property="og:title" content="Spin Arena — Slop Studios" />
+  <meta property="og:description" content="Clash metal spinning tops across four 3D arenas. Solo vs AI or online 1v1 &amp; 4P free-for-all." />
+  <meta property="og:image" content="https://spin-arena.pages.dev/assets/share.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Spin Arena — Slop Studios" />
+  <meta name="twitter:description" content="Clash metal spinning tops across four 3D arenas. Solo vs AI or online 1v1 &amp; 4P free-for-all." />
+  <meta name="twitter:image" content="https://spin-arena.pages.dev/assets/share.jpg" />
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/icon.png" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three.module.js",
+        "three/addons/": "/addons/"
+      }
+    }
+  </script>
+  <script src="/net-config.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="Spin Arena 3D Stadium"></canvas>
+
+  <!-- TOP HEADER (Slop Studios Black / Cream / Orange Shell) -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="brandHomeBtn" class="wordmark-btn" type="button" aria-label="Spin Arena Home">
+        <img class="slop-mascot" src="/assets/slop-logo.webp" alt="Slop Studios" width="28" height="28" />
+        <span class="wordmark-text">SPIN ARENA</span>
+      </button>
+      <span class="header-divider" aria-hidden="true"></span>
+      <span id="connPill" class="status-pill status-ready" role="status" aria-live="polite">
+        <span class="dot"></span>
+        <span id="connText">SOLO READY</span>
+      </span>
+      <span id="pingPill" class="ping-pill hidden" aria-label="Network ping">-- ms</span>
+    </div>
+
+    <div class="topbar-right">
+      <span id="roomCodeBadge" class="room-badge hidden">ROOM: <strong id="roomCodeValue">-----</strong></span>
+      <button id="pauseBtn" class="icon-btn text-chip hidden" type="button" title="Pause / Settings (Esc)" aria-label="Pause or settings">PAUSE</button>
+      <button id="settingsBtn" class="icon-btn text-chip" type="button" title="Settings" aria-label="Settings">SET</button>
+      <button id="muteToggleBtn" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle sound">
+        <svg id="soundIconOn" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg id="soundIconOff" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z" />
+          <path d="M23 9l-6 6M17 9l6 6" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="errorToast" class="error-toast hidden" role="alert" aria-live="polite"></div>
+
+  <!-- LANDING / SOLO SETUP OVERLAY -->
+  <main id="lobbyOverlay" class="overlay-screen">
+    <div class="lobby-container">
+      <!-- TWO CLEAR ENTRY POINTS: PLAY VS AI & PLAY ONLINE -->
+      <section class="card hero-entry-strip" aria-label="Play Mode">
+        <div class="hero-entry-brand">
+          <span class="kicker">SLOP STUDIOS</span>
+          <h1 class="hero-entry-title">SPIN ARENA</h1>
+          <p class="hero-entry-sub">Default top: <strong id="heroTopLabel">Gale Strider</strong> · Arena: <strong id="heroStageLabel">Waterfall Sanctuary</strong></p>
+        </div>
+
+        <div class="hero-entry-actions">
+          <button id="quickPlayBtn" class="btn btn-primary btn-entry" type="button">PLAY VS AI</button>
+          <button id="openOnlineBtn" class="btn btn-cream btn-entry" type="button">PLAY ONLINE</button>
+        </div>
+      </section>
+
+      <!-- COMPACT SETUP STRIP -->
+      <section class="card control-strip" aria-label="Match Setup">
+        <div class="control-group">
+          <label class="field-label" for="playerNameInput">PLAYER NAME</label>
+          <input id="playerNameInput" class="text-input" type="text" maxlength="16" value="SPINNER_1" placeholder="SPINNER_1" autocomplete="nickname" spellcheck="false" />
+        </div>
+
+        <div class="control-group">
+          <span class="field-label">MODE</span>
+          <div class="segmented" role="group" aria-label="Match mode">
+            <button id="mode1v1Btn" class="seg-btn active" type="button" data-mode="1v1">1v1</button>
+            <button id="modeFfaBtn" class="seg-btn" type="button" data-mode="ffa">4P FFA</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="field-label">AI LEVEL</span>
+          <div class="segmented" role="group" aria-label="AI Difficulty">
+            <button class="seg-btn diff-btn" type="button" data-diff="rookie">ROOKIE</button>
+            <button class="seg-btn diff-btn active" type="button" data-diff="blader">RIVAL</button>
+            <button class="seg-btn diff-btn" type="button" data-diff="champion">CHAMP</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4-ARENA SELECTOR -->
+      <section class="stage-picker" id="stagePicker" aria-label="Select Arena"></section>
+
+      <!-- CATEGORY FILTER TABS -->
+      <nav class="filter-bar" aria-label="Top class filters" id="bladeFilterBar"></nav>
+
+      <!-- 10-TOP ARSENAL GRID -->
+      <section id="bladeGrid" class="blade-grid" aria-label="Select your spinning top"></section>
+
+      <!-- CENTERED PLAY MORE GAMES LINK (matches Moto & Connect the Dots) -->
+      <div class="more-games-row">
+        <a id="moreGamesLink" class="more-games-btn" href="https://slop-studios.vercel.app/#games" target="_blank" rel="noopener noreferrer">
+          PLAY MORE GAMES →
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- ONLINE MULTIPLAYER LOBBY (Moto Flow: Name -> Create/Join -> Share -> Tops -> Ready -> Countdown) -->
+  <section id="onlineOverlay" class="overlay-screen hidden" aria-label="Play Online">
+    <div class="wait-card card">
+      <div class="wait-head">
+        <div>
+          <span class="kicker">ONLINE MULTIPLAYER</span>
+          <h2 class="online-heading">CREATE OR JOIN A ROOM</h2>
+        </div>
+        <button id="onlineBackBtn" class="btn btn-ghost" type="button">BACK TO SOLO</button>
+      </div>
+
+      <div id="onlineWakeBanner" class="online-status-banner hidden" role="status" aria-live="polite">
+        <span id="onlineWakeText">Connecting to online server...</span>
+        <button id="onlineRetryBtn" class="btn btn-secondary btn-sm hidden" type="button">RETRY</button>
+      </div>
+
+      <div class="online-entry-grid">
+        <div class="online-col card-inner">
+          <span class="field-label">HOST PRIVATE ROOM</span>
+          <div class="control-group">
+            <label class="field-label" for="onlineNameInput">YOUR NAME</label>
+            <input id="onlineNameInput" class="text-input" type="text" maxlength="16" value="SPINNER_1" placeholder="SPINNER_1" spellcheck="false" />
+          </div>
+          <div class="control-group">
+            <span class="field-label">FORMAT</span>
+            <div class="segmented" role="group" aria-label="Online room mode">
+              <button id="onlineMode1v1" class="seg-btn active" type="button" data-omode="1v1">1v1</button>
+              <button id="onlineModeFfa" class="seg-btn" type="button" data-omode="ffa">4P FFA</button>
+            </div>
+          </div>
+          <button id="createRoomBtn" class="btn btn-primary" type="button">CREATE ROOM</button>
+        </div>
+
+        <div class="online-col card-inner">
+          <span class="field-label">JOIN WITH CODE</span>
+          <div class="control-group">
+            <label class="field-label" for="joinCodeInput">5-CHAR CODE</label>
+            <input id="joinCodeInput" class="text-input code-input" type="text" maxlength="5" placeholder="7K2PA" autocapitalize="characters" spellcheck="false" />
+          </div>
+          <p class="muted-note">Got an invite link? Opening it auto-fills the code here.</p>
+          <button id="joinRoomBtn" class="btn btn-cream" type="button">JOIN ROOM</button>
+        </div>
+      </div>
+
+      <div class="more-games-row compact">
+        <a class="more-games-btn" href="https://slop-studios.vercel.app/#games" target="_blank" rel="noopener noreferrer">
+          PLAY MORE GAMES →
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- WAITING ROOM OVERLAY -->
+  <section id="roomWaitOverlay" class="overlay-screen hidden" aria-label="Room Lobby">
+    <div class="wait-card card">
+      <div class="wait-head">
+        <div>
+          <span class="kicker" id="roomPhaseKicker">ROOM CODE</span>
+          <h2 id="waitRoomCode" class="wait-code">#-----</h2>
+        </div>
+        <div class="wait-actions">
+          <button id="copyRoomCodeBtn" class="btn btn-secondary btn-sm" type="button">COPY CODE</button>
+          <button id="copyRoomLinkBtn" class="btn btn-secondary btn-sm" type="button">COPY INVITE</button>
+          <button id="leaveRoomBtn" class="btn btn-ghost btn-sm" type="button">LEAVE</button>
+        </div>
+      </div>
+
+      <div id="copyFallbackWrap" class="copy-fallback hidden">
+        <label class="field-label" for="copyFallbackInput">COPY MANUALLY</label>
+        <input id="copyFallbackInput" class="text-input" type="text" readonly />
+      </div>
+
+      <div class="room-columns">
+        <div class="room-col">
+          <div class="room-subhead">
+            <span>PLAYERS (<span id="roomPlayerCount">1</span>/<span id="roomMaxPlayers">2</span>)</span>
+            <strong id="roomReadyCount">0 READY</strong>
+          </div>
+          <div id="waitRoster" class="wait-roster"></div>
+          <div class="control-group" style="margin-top:8px;">
+            <label class="field-label" for="roomTopSelect">YOUR TOP</label>
+            <select id="roomTopSelect" class="text-input"></select>
+          </div>
+        </div>
+
+        <div class="room-col">
+          <div class="room-subhead">
+            <span>MATCH SETTINGS</span>
+            <strong id="roomLockLabel">HOST CONTROLS</strong>
+          </div>
+          <div class="control-group">
+            <span class="field-label">MODE</span>
+            <div class="segmented" role="group" aria-label="Room mode">
+              <button id="roomMode1v1Btn" class="seg-btn active" type="button">1v1</button>
+              <button id="roomModeFfaBtn" class="seg-btn" type="button">4P FFA</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <label class="field-label" for="roomArenaSelect">ARENA</label>
+            <select id="roomArenaSelect" class="text-input"></select>
+          </div>
+          <label class="checkbox-row" id="fillBotsRow">
+            <input id="fillBotsToggle" type="checkbox" />
+            <span>Fill empty seats with AI bots</span>
+          </label>
+          <p id="roomStartHint" class="muted-note">Waiting for at least 2 players to ready up.</p>
+        </div>
+      </div>
+
+      <div id="roomCountdownBanner" class="countdown-banner hidden" aria-live="assertive">STARTING IN 3...</div>
+
+      <div class="wait-foot">
+        <button id="readyRoomBtn" class="btn btn-cream" type="button">READY UP</button>
+        <button id="startRoomMatchBtn" class="btn btn-primary" type="button" disabled>START MATCH</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE ARENA HUD -->
+  <div id="arenaHud" class="arena-hud hidden" aria-hidden="false">
+    <div class="hud-top">
+      <div class="player-card card" id="hudLeftCard">
+        <div class="avatar-chip avatar-p1" id="hudLeftAvatar">P1</div>
+        <div class="player-meta">
+          <div class="player-name" id="hudLeftName">SPINNER_1</div>
+          <div class="player-sub" id="hudLeftBlade">—</div>
+          <div class="rpm-readout"><span id="hudLeftRpm">2600</span> RPM</div>
+        </div>
+        <div class="bar-stack">
+          <div class="mini-bar" title="Integrity"><div class="mini-bar-fill fill-integrity" id="hudLeftIntegrity" style="width:100%"></div></div>
+          <div class="mini-bar" title="Strike Charge"><div class="mini-bar-fill fill-charge" id="hudLeftCharge" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-timer" id="hudTimer">1:00</div>
+        <div class="hud-score">
+          <span id="hudScoreLeft">0</span>
+          <span class="score-dash">-</span>
+          <span id="hudScoreRight">0</span>
+        </div>
+        <div class="hud-round" id="hudRoundLabel">ROUND 1</div>
+      </div>
+
+      <div class="player-card player-card-right card" id="hudRightCard">
+        <div class="bar-stack">
+          <div class="mini-bar" title="Integrity"><div class="mini-bar-fill fill-integrity" id="hudRightIntegrity" style="width:100%"></div></div>
+          <div class="mini-bar" title="Strike Charge"><div class="mini-bar-fill fill-charge-opp" id="hudRightCharge" style="width:0%"></div></div>
+        </div>
+        <div class="player-meta align-right">
+          <div class="player-name" id="hudRightName">RIVAL</div>
+          <div class="player-sub" id="hudRightBlade">—</div>
+          <div class="rpm-readout"><span id="hudRightRpm">2600</span> RPM</div>
+        </div>
+        <div class="avatar-chip avatar-p2" id="hudRightAvatar">AI</div>
+      </div>
+    </div>
+
+    <div class="hud-mid-pills">
+      <button id="abilityPillBtn" class="ability-pill" type="button" disabled>
+        <span class="ability-dot"></span>
+        <span id="abilityPillText">CHARGING 0%</span>
+        <kbd>SPACE</kbd>
+      </button>
+    </div>
+
+    <!-- Contextual beginner coaching strip (fades after first few seconds of battle) -->
+    <div id="coachBanner" class="coach-banner hidden" role="status" aria-live="polite">
+      Steer with WASD / Stick · SHIFT to Dash · Reach 65% to STRIKE
+    </div>
+
+    <!-- Corner pilot portraits -->
+    <div id="cornerPortraits" class="corner-portraits" aria-hidden="true">
+      <div class="corner-blader corner-left" id="cornerLeftCard">
+        <img id="cornerLeftImg" src="/assets/bladers/vanguard-pegasus.jpg" alt="" />
+        <div class="corner-meta">
+          <span class="corner-role">P1</span>
+          <strong id="cornerLeftName">KAIRO</strong>
+        </div>
+      </div>
+      <div class="corner-blader corner-right" id="cornerRightCard">
+        <img id="cornerRightImg" src="/assets/bladers/titan-aegis.jpg" alt="" />
+        <div class="corner-meta align-right">
+          <span class="corner-role">RIVAL</span>
+          <strong id="cornerRightName">BRAM</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom-hints">
+      <div class="hint-group">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+        <span>STEER</span>
+      </div>
+      <div class="hint-group">
+        <kbd>SHIFT</kbd>
+        <span>DASH</span>
+      </div>
+      <div class="hint-group">
+        <kbd>SPACE</kbd>
+        <span>STRIKE</span>
+      </div>
+    </div>
+
+    <!-- MOBILE LANDSCAPE TOUCH CONTROLS (Joystick + Dash + Strike) -->
+    <div class="touch-controls" id="touchControls">
+      <div class="touch-stick-area" id="touchStickArea" aria-label="Steering joystick">
+        <div class="touch-stick-base">
+          <div class="touch-stick-knob" id="touchStickKnob"></div>
+        </div>
+      </div>
+      <div class="touch-buttons">
+        <button id="touchDashBtn" class="touch-btn touch-dash" type="button">DASH</button>
+        <button id="touchActionBtn" class="touch-btn touch-action" type="button">STRIKE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PORTRAIT ORIENTATION PROMPT DURING ACTIVE PLAY ON PHONES -->
+  <div id="rotatePrompt" class="rotate-prompt hidden" role="dialog" aria-label="Rotate device">
+    <div class="rotate-card card">
+      <span class="kicker">MOBILE PLAY</span>
+      <h2>ROTATE TO LANDSCAPE</h2>
+      <p>Spin Arena plays best sideways so steering, Dash, and Strike stay comfortable.</p>
+      <button id="dismissRotateBtn" class="btn btn-secondary btn-sm" type="button">CONTINUE ANYWAY</button>
+    </div>
+  </div>
+
+  <!-- UNIFIED IN-ARENA TIMING RING QTE & 180° LAUNCH ARC -->
+  <section id="qteOverlay" class="qte-overlay hidden" aria-label="Timing Action">
+    <!-- 180° Arc RPM Launch Gauge -->
+    <div id="launchArcWrap" class="qte-ring-stage hidden">
+      <span class="qte-kicker ok-text">SPIN LAUNCHER</span>
+      <h2 id="launchArcTitle" class="qte-title">3... 2... 1... LAUNCH!</h2>
+      <canvas id="launchArcCanvas" width="440" height="250"></canvas>
+      <div id="launchArcStamp" class="qte-stamp"></div>
+      <p class="qte-tip">
+        <strong>Press SPACE or TAP anywhere to launch</strong><br/>
+        <span class="ok-text">GREEN = 3500 RPM</span> ·
+        <span style="color:#FACC15">YELLOW = 2500 RPM</span> ·
+        <span>OUTSIDE = 1500 RPM</span>
+      </p>
+    </div>
+
+    <!-- Diagonal Tri-Panel Cut-In -->
+    <div id="cutinBackdrop" class="cutin-tri-panel hidden" aria-hidden="true">
+      <div class="cutin-panel cutin-left" id="cutinLeftPanel">
+        <img id="cutinLeftImg" src="/assets/bladers/vanguard-pegasus.jpg" alt="" />
+        <div class="cutin-label cutin-label-left">
+          <span id="cutinLeftRole">ATTACKER</span>
+          <strong id="cutinLeftName">KAIRO</strong>
+          <small id="cutinLeftSpirit">STRIDER</small>
+        </div>
+      </div>
+      <div class="cutin-panel cutin-right" id="cutinRightPanel">
+        <img id="cutinRightImg" src="/assets/bladers/titan-aegis.jpg" alt="" />
+        <div class="cutin-label cutin-label-right">
+          <span id="cutinRightRole">DEFENDER</span>
+          <strong id="cutinRightName">BRAM</strong>
+          <small id="cutinRightSpirit">BASTION</small>
+        </div>
+      </div>
+    </div>
+
+    <div id="qteRingWrap" class="qte-ring-stage hidden">
+      <span id="qteRpmBadge" class="qte-rpm-badge hidden">PERFECT = -1000 RPM</span>
+      <span id="qteKicker" class="qte-kicker ok-text">STRIKE CLASH</span>
+      <h2 id="qteTitle" class="qte-title">HIT 3 TIMING BEATS</h2>
+
+      <div class="qte-circle-area">
+        <div id="qteTargetRing" class="qte-target-ring"></div>
+        <div id="qteShrinkRing" class="qte-shrink-ring"></div>
+        <div id="qteCenterPrompt" class="qte-center-prompt">STRIKE</div>
+      </div>
+
+      <div id="qteStamp" class="qte-stamp"></div>
+      <div id="qteBeatDots" class="qte-beat-dots"></div>
+      <div class="qte-meter"><div id="qteMeterFill" class="qte-meter-fill"></div></div>
+      <p id="qteFooterTip" class="qte-tip">Press SPACE or TAP when the outer ring aligns</p>
+    </div>
+
+    <!-- Clash Struggle bar -->
+    <div id="clashHudBar" class="clash-hud-bar card hidden">
+      <div class="clash-hud-head">
+        <span class="accent-text"><strong>CLASH STRUGGLE</strong></span>
+        <span id="clashTimerVal" class="clash-timer">4.5s</span>
+      </div>
+      <div class="clash-bar-wrap">
+        <div class="clash-side"><strong class="accent-text">ATK</strong><span id="clashAtkTaps">0</span></div>
+        <div class="clash-track">
+          <div class="clash-fill-left" id="clashFillLeft" style="width:50%"></div>
+          <div class="clash-knob" id="clashKnob" style="left:50%"></div>
+        </div>
+        <div class="clash-side align-right"><strong class="def-text">DEF</strong><span id="clashDefTaps">0</span></div>
+      </div>
+      <button id="clashMashBtn" class="btn btn-primary btn-lg" type="button">MASH [SPACE] OR TAP</button>
+    </div>
+
+    <!-- Spectator Banner for the other 2 players in 4P FFA -->
+    <div id="spectatorBanner" class="spectator-banner card hidden" role="status">
+      <strong id="spectatorTitle">DUEL IN PROGRESS</strong>
+      <span id="spectatorSub">Watch the arena — battle resumes next</span>
+    </div>
+  </section>
+
+  <!-- IMPACT CALLOUT -->
+  <div id="impactBanner" class="impact-banner hidden" aria-live="polite">
+    <span id="impactBannerText">-1000 RPM</span>
+  </div>
+
+  <!-- PAUSE & ACCESSIBILITY / QUALITY DIALOG -->
+  <section id="pauseOverlay" class="minigame-overlay hidden" role="dialog" aria-modal="true" aria-label="Settings and Pause">
+    <div class="result-card card pause-card">
+      <span class="kicker" id="pauseKicker">SETTINGS</span>
+      <h2 id="pauseTitle">MATCH ON HOLD</h2>
+      <p id="pauseOnlineNote" class="muted-note hidden">Online matches continue live. Leaving forfeits the match.</p>
+
+      <div class="setting-row">
+        <span class="field-label">REDUCED MOTION</span>
+        <button id="reducedMotionBtn" class="btn btn-secondary btn-sm" type="button">OFF</button>
+      </div>
+      <div class="setting-row">
+        <span class="field-label">GRAPHICS QUALITY</span>
+        <div class="segmented" role="group" aria-label="Graphics quality">
+          <button class="seg-btn qual-btn active" type="button" data-qual="auto">AUTO</button>
+          <button class="seg-btn qual-btn" type="button" data-qual="high">HIGH</button>
+          <button class="seg-btn qual-btn" type="button" data-qual="low">LOW</button>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button id="resumeBtn" class="btn btn-primary" type="button">RESUME</button>
+        <button id="pauseLeaveBtn" class="btn btn-secondary" type="button">BACK TO LOBBY</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROUND / MATCH RESULTS -->
+  <section id="resultOverlay" class="minigame-overlay hidden" aria-label="Match Result">
+    <div class="result-card card">
+      <span id="resultKicker" class="kicker ok-text">ROUND COMPLETE</span>
+      <h2 id="resultTitle">RING-OUT FINISH</h2>
+      <p id="resultSub" class="result-sub">SPINNER_1 wins +2 points</p>
+      <div id="resultStats" class="result-stats hidden">
+        <div class="rstat"><span>MAX RPM</span><strong id="statMaxRpm">0</strong></div>
+        <div class="rstat"><span>CLASHES</span><strong id="statClashes">0</strong></div>
+        <div class="rstat"><span>PARRIES</span><strong id="statParries">0</strong></div>
+      </div>
+      <div class="result-actions hidden" id="resultActions">
+        <button id="rematchBtn" class="btn btn-primary" type="button">REMATCH</button>
+        <button id="backToLobbyBtn" class="btn btn-secondary" type="button">CHANGE TOP</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SESSION RECORD FOOTER -->
+  <footer class="session-footer">
+    <div class="session-record">
+      <strong>SESSION RECORD</strong>
+      <span class="sep">•</span>
+      <span>Matches: <b id="recMatches">0</b></span>
+      <span class="sep">•</span>
+      <span>Wins: <b id="recWins">0</b></span>
+      <span class="sep">•</span>
+      <span>K/D: <b id="recKd">0.0</b></span>
+      <span class="sep">•</span>
+      <span>Best Streak: <b id="recStreak">0</b></span>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

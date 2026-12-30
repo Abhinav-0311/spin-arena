@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: spin-arena-online
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: echo "Zero runtime dependencies"
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: ALLOWED_ORIGINS
+        value: "https://spin-arena.pages.dev,https://slop-studios.vercel.app"
+      - key: MAX_ROOMS
+        value: "40"
+      - key: MAX_CONN_PER_IP
+        value: "12"
+      - key: LOBBY_IDLE_MS
+        value: "900000"
+      - key: MAX_WS_MSG_PER_SEC
+        value: "60"
+      - key: MAX_CREATES_PER_MIN
+        value: "10"
