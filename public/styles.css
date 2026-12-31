@@ -229,23 +229,33 @@ button:disabled {
 }
 
 .more-games-btn {
-  text-decoration: none;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 7px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 20px;
+  border: 1px solid #c9c1b4;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--ink);
-  white-space: nowrap;
-  transition: border-color 140ms ease, background 140ms ease;
+  background: #fdfbf7;
+  color: #111215;
+  font: 750 12px/1.25 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .more-games-btn:hover {
-  border-color: var(--orange);
-  background: var(--surface);
+  border-color: #dc5525;
+  background: #fff0e7;
 }
+
+.more-games-btn:focus-visible {
+  outline: 2px solid #dc5525;
+  outline-offset: 3px;
+}
+
 
 /* CARDS & BUTTONS */
 .card {
@@ -1111,27 +1121,7 @@ kbd {
   margin: 10px 0 0;
 }
 
-.more-games-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 18px;
-  border-radius: 999px;
-  border: 1.5px solid var(--border);
-  background: var(--card);
-  color: #FDFBF7;
-  font-family: 'Instrument Sans', system-ui, sans-serif;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-decoration: none;
-  transition: border-color 140ms ease, background 140ms ease;
-}
 
-.more-games-btn:hover {
-  border-color: var(--orange);
-  color: var(--orange);
-}
 
 /* Online Lobby & Room Columns */
 .online-heading {
@@ -2521,9 +2511,6 @@ select.text-input {
   }
   .control-actions .btn {
     flex: 1;
-  }
-  .more-games-btn {
-    display: inline-flex;
   }
   .session-record {
     flex-wrap: wrap;
