@@ -840,10 +840,12 @@ export class ThreeArenaRenderer {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const mat = new THREE.PointsMaterial({
       color: colorHex,
-      size,
+      size: size * 1.45,
+      map: this.fx.emberTex,
       transparent: true,
-      opacity: mode === 'mist' ? 0.36 : 0.78,
+      opacity: mode === 'mist' ? 0.34 : 0.8,
       depthWrite: false,
+      blending: mode === 'ember' ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
     const pts = new THREE.Points(geo, mat);
     pts.userData.mode = mode;
@@ -1123,7 +1125,7 @@ export class ThreeArenaRenderer {
   addImpact(x, y, intensity = 0.7, heavy = false, colorA = '#FF5722', colorB = '#FACC15', dirX = 0, dirY = 0) {
     const { wx, wz } = toWorld(x, y);
     const wy = bowlHeight(x, y) + 0.75;
-    this.fx.emitCollision(x, y, intensity, heavy, colorA, colorB);
+    this.fx.emitCollision(x, y, intensity, heavy, colorA, colorB, dirX, dirY);
 
     const sw = new THREE.Mesh(
       this._swGeo,
