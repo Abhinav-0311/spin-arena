@@ -265,7 +265,7 @@ function playThreeHitSmash(attacker, defender, onDone) {
     attacker,
     defender,
     elapsed: 0,
-    duration: 1.56,
+    duration: 1.66,
     hitsFired: 0,
     anticipationsFired: 0,
     onDone,
@@ -1493,73 +1493,100 @@ function loop(now) {
     if (renderer.hitstopTimer <= 0) smashSeq.elapsed += rawDt;
     const t = smashSeq.elapsed;
     const { attacker, defender } = smashSeq;
+    const contactDist = ARENA_CONFIG.BLADE_RADIUS * 2; // Exact rim-to-rim touching distance (88 units)!
+    const halfD = ARENA_CONFIG.BLADE_RADIUS;           // 44 units from midpoint
 
-    if (t < 0.52) {
-      const p = t / 0.52;
+    if (t < 0.56) {
+      // Beat 1 (Left -> Right): Attacker coils back, slams DIRECTLY into defender's left rim, then defender recoils!
+      const p = t / 0.56;
       if (smashSeq.anticipationsFired < 1) {
         smashSeq.anticipationsFired = 1;
         renderer.addAnticipationPulse(attacker.id);
         sound.playAnticipationCharge();
       }
       if (p < 0.24) {
-        attacker.x = -195 - (p / 0.24) * 48;
-        defender.x = 65;
+        const w = p / 0.24;
+        attacker.x = -190 - w * 45;
+        defender.x = halfD;
+      } else if (p < 0.72) {
+        const s = (p - 0.24) / 0.48;
+        const ease = s * s * (3 - 2 * s);
+        attacker.x = -235 + ease * (235 - halfD);
+        defender.x = halfD;
       } else {
-        const ease = 1 - Math.pow(1 - (p - 0.24) / 0.76, 3);
-        attacker.x = -243 + ease * 228;
-        defender.x = 65 + ease * 85;
+        const r = (p - 0.72) / 0.28;
+        const ease = 1 - Math.pow(1 - r, 2);
+        attacker.x = -halfD - ease * 62;
+        defender.x = halfD + ease * 118;
       }
       attacker.y = defender.y = 0;
-      if (p > 0.78 && smashSeq.hitsFired < 1) {
+      if (p >= 0.71 && smashSeq.hitsFired < 1) {
         smashSeq.hitsFired = 1;
-        renderer.addImpact(attacker.x + 28, 0, 0.9, true, getBladeById(attacker.bladeId).colors.primary, getBladeById(defender.bladeId).colors.primary, 1, 0);
-        sound.playClang(0.88, 0.92);
+        renderer.addImpact(0, 0, 0.95, true, getBladeById(attacker.bladeId).colors.primary, getBladeById(defender.bladeId).colors.primary, 1, 0);
+        sound.playClang(0.92, 0.92);
         showImpactBanner('HIT 1', '#38BDF8');
       }
-    } else if (t < 1.04) {
-      const p = (t - 0.52) / 0.52;
+    } else if (t < 1.12) {
+      // Beat 2 (Right -> Left): Defender coils back, slams DIRECTLY into attacker's right rim, then attacker recoils!
+      const p = (t - 0.56) / 0.56;
       if (smashSeq.anticipationsFired < 2) {
         smashSeq.anticipationsFired = 2;
         renderer.addAnticipationPulse(defender.id);
         sound.playAnticipationCharge();
       }
+      const impactMidX = -32;
       if (p < 0.24) {
-        defender.x = 185 + (p / 0.24) * 48;
-        attacker.x = -70;
+        const w = p / 0.24;
+        defender.x = 162 + w * 68;
+        attacker.x = impactMidX - halfD;
+      } else if (p < 0.72) {
+        const s = (p - 0.24) / 0.48;
+        const ease = s * s * (3 - 2 * s);
+        defender.x = 230 - ease * (230 - (impactMidX + halfD));
+        attacker.x = impactMidX - halfD;
       } else {
-        const ease = 1 - Math.pow(1 - (p - 0.24) / 0.76, 3);
-        defender.x = 233 - ease * 248;
-        attacker.x = -70 - ease * 85;
+        const r = (p - 0.72) / 0.28;
+        const ease = 1 - Math.pow(1 - r, 2);
+        defender.x = impactMidX + halfD + ease * 128;
+        attacker.x = impactMidX - halfD - ease * 112;
       }
       attacker.y = defender.y = 0;
-      if (p > 0.78 && smashSeq.hitsFired < 2) {
+      if (p >= 0.71 && smashSeq.hitsFired < 2) {
         smashSeq.hitsFired = 2;
-        renderer.addImpact(defender.x - 28, 0, 0.95, true, getBladeById(defender.bladeId).colors.primary, getBladeById(attacker.bladeId).colors.primary, -1, 0);
-        sound.playClang(0.95, 1.08);
+        renderer.addImpact(impactMidX, 0, 1.0, true, getBladeById(defender.bladeId).colors.primary, getBladeById(attacker.bladeId).colors.primary, -1, 0);
+        sound.playClang(0.98, 1.08);
         showImpactBanner('HIT 2', '#FACC15');
       }
     } else {
-      const p = Math.min(1, (t - 1.04) / 0.52);
+      // Beat 3 (Dead Center Head-On Clash): Both rocket straight in to EXACT rim-on-rim contact (dist = 88)!
+      const p = Math.min(1, (t - 1.12) / 0.54);
       if (smashSeq.anticipationsFired < 3) {
         smashSeq.anticipationsFired = 3;
         renderer.addAnticipationPulse(attacker.id);
         renderer.addAnticipationPulse(defender.id);
         sound.playAnticipationCharge();
       }
-      if (p < 0.26) {
-        const w = p / 0.26;
-        attacker.x = -175 - w * 60;
-        defender.x = 175 + w * 60;
+      if (p < 0.24) {
+        const w = p / 0.24;
+        attacker.x = -188 - w * 42;
+        defender.x = 188 + w * 42;
+      } else if (p < 0.76) {
+        const s = (p - 0.24) / 0.52;
+        const ease = s * s * s;
+        attacker.x = -230 + ease * (230 - halfD);
+        defender.x = 230 - ease * (230 - halfD);
       } else {
-        const ease = 1 - Math.pow(1 - (p - 0.26) / 0.74, 3);
-        attacker.x = -235 + ease * 205;
-        defender.x = 235 - ease * 205;
+        // Hold locked edge-to-edge while vibrating violently at exact contactDist!
+        const vib = Math.sin(now * 0.08) * 3.5;
+        attacker.x = -halfD + vib;
+        defender.x = halfD - vib;
       }
       attacker.y = defender.y = 0;
-      if (p > 0.82 && smashSeq.hitsFired < 3) {
+      if (p >= 0.75 && smashSeq.hitsFired < 3) {
         smashSeq.hitsFired = 3;
+        // Exact midpoint seam between rims: (attacker.x + defender.x)/2 === 0
         renderer.addSupernova(0, 0, getBladeById(attacker.bladeId).colors.primary, getBladeById(defender.bladeId).colors.primary);
-        sound.playClang(1.0, 1.26);
+        sound.playClang(1.0, 1.24);
         sound.playBurst();
         showImpactBanner('CLASH', '#FF5722');
       }

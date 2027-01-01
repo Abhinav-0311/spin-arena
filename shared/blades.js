@@ -1,7 +1,7 @@
 export const ARENA_CONFIG = {
   RADIUS: 340,
   RIM_OUTER: 372,
-  BLADE_RADIUS: 29,
+  BLADE_RADIUS: 44, // Exact match to scaled GLB radius (0.95 * 1.39 = 1.32 world units / 0.03)
   MAX_RPM: 4000,
   PEAK_LAUNCH_RPM: 3500,
   ROUND_TIME_SEC: 60,

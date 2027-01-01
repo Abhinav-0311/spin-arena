@@ -180,16 +180,10 @@ export class ThreeArenaRenderer {
     this.camPosTarget = new THREE.Vector3(0, 16, 22);
     this.camLookTarget = new THREE.Vector3(0, 0.4, 0);
 
-    // Pre-allocated shared geometries & materials (eliminates GC stutter / lag!)
-    this._sparkGeo = new THREE.BoxGeometry(0.09, 0.09, 0.38);
-    this._sparkMats = [
-      new THREE.MeshBasicMaterial({ color: '#FFFFFF' }),
-      new THREE.MeshBasicMaterial({ color: '#FF5722' }),
-      new THREE.MeshBasicMaterial({ color: '#FACC15' }),
-    ];
-    this._swGeo = new THREE.TorusGeometry(0.55, 0.09, 8, 32);
+    // Pre-allocated shared geometries (eliminates GC stutter; blocky spark boxes removed)
+    this._swGeo = new THREE.TorusGeometry(0.55, 0.06, 8, 36);
     this._scorchGeo = new THREE.RingGeometry(0.18, 1.0, 24);
-    this._debrisGeo = new THREE.OctahedronGeometry(0.32, 0);
+    this._debrisGeo = new THREE.OctahedronGeometry(0.24, 0);
     this._debrisMats = [
       new THREE.MeshStandardMaterial({ color: '#FF5722', metalness: 0.85, roughness: 0.2 }),
       new THREE.MeshStandardMaterial({ color: '#E2E8F0', metalness: 0.85, roughness: 0.2 }),
@@ -493,6 +487,8 @@ export class ThreeArenaRenderer {
       }
       g.position.set(Math.cos(a) * radius, baseY, Math.sin(a) * radius);
       g.lookAt(0, baseY, 0);
+      // Blender audience GLBs have shoes pointing toward -Z and hair/back toward +Z.
+      if (hasBlenderCrowd) g.rotateY(Math.PI);
       g.userData = { baseY, phase: i * 0.7 };
       this.stageGroup.add(g);
       this.crowdFigures.push(g);
@@ -863,26 +859,11 @@ export class ThreeArenaRenderer {
     const wheel = new THREE.Group();
     const heroTemplate = this._heroBladeTemplates.get(blade.id);
     if (heroTemplate) {
-      // Genuine Blender 5.3.0 sculpted GLB hero mesh catching Rayleigh Sky IBL reflections!
+      // The reference-modeled tops include their own face caps and emblems.
+      // Scaled to 0.95 so visual radius (1.32 world units) matches physics BLADE_RADIUS (44 * 0.03 = 1.32)!
       const clone = heroTemplate.clone(true);
-      clone.scale.set(1.06, 1.06, 1.06);
+      clone.scale.set(0.95, 0.95, 0.95);
       wheel.add(clone);
-
-      // Textured original center cap emblem seated crisply on top of the sculpted wheel
-      const faceTex = makeFaceBoltTexture(blade);
-      const facePlate = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.50, 0.50, 0.08, 28),
-        new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.22, metalness: 0.42 })
-      );
-      facePlate.position.y = 1.24;
-      wheel.add(facePlate);
-      const capRim = new THREE.Mesh(
-        new THREE.TorusGeometry(0.51, 0.045, 8, 28),
-        new THREE.MeshBasicMaterial({ color: '#FDFBF7' })
-      );
-      capRim.rotation.x = Math.PI / 2;
-      capRim.position.y = 1.26;
-      wheel.add(capRim);
       group.add(wheel);
     } else {
       // 1. Performance Tip (Driver cone + rubber grip collar)
